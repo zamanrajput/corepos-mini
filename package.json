@@ -1,0 +1,92 @@
+{
+  "name": "cafe-pos",
+  "version": "2.0.0",
+  "description": "Core POS Mini — free offline Windows POS for cafes, play areas and small shops, by CoreLogic Solutions",
+  "main": "electron/main.js",
+  "author": {
+    "name": "CoreLogic Solutions",
+    "email": "contact@corelogicsolutions.pk"
+  },
+  "license": "CPAL-1.0",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "electron:dev": "concurrently \"cross-env VITE_DEV_SERVER_URL=http://localhost:5173 electron .\" \"vite\"",
+    "electron:build": "vite build && electron-builder --win",
+    "electron:preview": "vite build && electron ."
+  },
+  "build": {
+    "appId": "pk.corelogicsolutions.cafepos",
+    "productName": "Cafe POS",
+    "copyright": "Copyright 2026 CoreLogic Solutions",
+    "directories": {
+      "output": "release",
+      "buildResources": "public"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "node_modules/sql.js/**/*",
+      "config.json"
+    ],
+    "asarUnpack": [
+      "node_modules/sql.js/dist/sql-wasm.wasm"
+    ],
+    "extraResources": [
+      {
+        "from": "config.json",
+        "to": "config.json"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "public/icon.ico",
+      "publisherName": "CoreLogic Solutions",
+      "verifyUpdateCodeSignature": false
+    },
+    "nsis": {
+      "include": "build/installer.nsh",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "allowElevation": true,
+      "installerIcon": "public/icon.ico",
+      "uninstallerIcon": "public/icon.ico",
+      "installerHeaderIcon": "public/icon.ico",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Cafe POS",
+      "runAfterFinish": true,
+      "perMachine": false
+    }
+  },
+  "dependencies": {
+    "lucide-react": "^0.383.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "sql.js": "^1.10.3"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.2.1",
+    "autoprefixer": "^10.4.19",
+    "concurrently": "^8.2.2",
+    "cross-env": "^7.0.3",
+    "electron": "^30.0.0",
+    "electron-builder": "^24.13.3",
+    "postcss": "^8.4.38",
+    "tailwindcss": "^3.4.3",
+    "vite": "^5.2.0"
+  },
+  "homepage": "https://www.corelogicsolutions.pk",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zamanrajput/corepos-mini.git"
+  }
+}

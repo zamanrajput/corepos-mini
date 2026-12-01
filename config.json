@@ -1,0 +1,24 @@
+{
+  "shop": {
+    "name": "Cafe & Play Area",
+    "tagline": "Good Food. Good Times.",
+    "address": "123 Main Street, Lahore",
+    "phone": "0300-0000000",
+    "footer": "Thank you for visiting! Come again :)"
+  },
+  "auth": {
+    "username": "admin",
+    "password": "1234"
+  },
+  "printer": {
+    "enabled": false,
+    "name": "",
+    "autoPrint": true,
+    "showPreview": true
+  },
+  "currency": "Rs.",
+  "tax": {
+    "enabled": false,
+    "rate": 0
+  }
+}

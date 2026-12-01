@@ -1,0 +1,152 @@
+/*
+ * The contents of this file are subject to the Common Public Attribution License Version 1.0 (the "License"); you may not use this file except in compliance with the License. You may obtain a copy of the License at https://spdx.org/licenses/CPAL-1.0.html. The License is based on the Mozilla Public License Version 1.1 but Sections 14 and 15 have been added to cover use of software over a computer network and provide for limited attribution for the Original Developer. In addition, Exhibit A has been modified to be consistent with Exhibit B.
+ * Software distributed under the License is distributed on an "AS IS" basis, WITHOUT WARRANTY OF ANY KIND, either express or implied. See the License for the specific language governing rights and limitations under the License.
+ * The Original Code is Core POS Mini.
+ * The Original Developer is the Initial Developer.
+ * The Initial Developer of the Original Code is CoreLogic Solutions. All portions of the code written by CoreLogic Solutions are Copyright (c) 2026 CoreLogic Solutions. All Rights Reserved.
+ * Contributor ______________________.
+ */
+
+import { useState, useEffect } from 'react';
+import { BarChart3, TrendingUp, ShoppingBag, Calendar, ChevronDown, ChevronRight, User } from 'lucide-react';
+import { api } from '../lib/api';
+
+export default function SalesHistory({ config, onOpenCustomer }) {
+  const [sales, setSales]     = useState([]);
+  const [stats, setStats]     = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [expanded, setExpanded] = useState(null);
+
+  useEffect(() => {
+    Promise.all([api.getSales(100), api.getStats()]).then(([s, st]) => {
+      setSales(s);
+      setStats(st);
+      setLoading(false);
+    });
+  }, []);
+
+  const cur = config.currency;
+
+  const fmt = (dt) => new Date(dt).toLocaleString('en-PK', {
+    day: '2-digit', month: 'short', year: 'numeric',
+    hour: '2-digit', minute: '2-digit',
+  });
+
+  return (
+    <div className="flex flex-col h-full overflow-hidden">
+      <div className="px-6 py-4 border-b border-dark-600">
+        <h1 className="font-display font-700 text-xl">Sales History</h1>
+        <p className="text-dark-400 text-xs mt-0.5">Transaction records</p>
+      </div>
+
+      {/* Stats row */}
+      {stats && (
+        <div className="px-6 py-4 grid grid-cols-4 gap-3 border-b border-dark-600">
+          {[
+            { label: "Today's Sales",   value: `${cur}${stats.todaySales.total.toLocaleString()}`,  sub: `${stats.todaySales.count} orders` },
+            { label: 'Total Revenue',   value: `${cur}${stats.totalSales.total.toLocaleString()}`,  sub: 'All time' },
+            { label: 'Total Orders',    value: sales.length,                                         sub: 'All time' },
+            { label: 'Avg Order Value', value: sales.length ? `${cur}${Math.round(stats.totalSales.total / sales.length).toLocaleString()}` : `${cur}0`, sub: 'Per order' },
+          ].map(s => (
+            <div key={s.label} className="bg-dark-800 rounded-xl p-4 border border-dark-600">
+              <div className="font-mono font-700 text-lg text-brand-400">{s.value}</div>
+              <div className="text-white text-xs font-500 mt-0.5">{s.label}</div>
+              <div className="text-dark-400 text-xs">{s.sub}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Sales list */}
+      <div className="flex-1 overflow-y-auto">
+        {loading ? (
+          <div className="flex items-center justify-center h-40">
+            <div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
+          </div>
+        ) : sales.length === 0 ? (
+          <div className="flex flex-col items-center justify-center h-40 text-dark-400">
+            <ShoppingBag size={32} className="mb-2 opacity-30" />
+            <p className="text-sm">No sales yet</p>
+          </div>
+        ) : (
+          <div className="divide-y divide-dark-700">
+            {sales.map(sale => {
+              const items = JSON.parse(sale.items_json);
+              const isOpen = expanded === sale.id;
+              return (
+                <div key={sale.id} className="hover:bg-dark-800/50 transition-colors">
+                  <button
+                    onClick={() => setExpanded(isOpen ? null : sale.id)}
+                    className="w-full flex items-center px-6 py-4 text-left gap-4"
+                  >
+                    <div className="w-8 h-8 bg-brand-500/15 rounded-xl flex items-center justify-center flex-shrink-0">
+                      <ShoppingBag size={14} className="text-brand-400" />
+                    </div>
+                    <div className="flex-1">
+                      <div className="flex items-center gap-3">
+                        <span className="font-mono font-600 text-white text-sm">{sale.invoice_no}</span>
+                        <span className="text-xs text-dark-400">{items.length} item{items.length !== 1 ? 's' : ''}</span>
+                        {sale.payment_status === 'credit' && (
+                          <span className="text-xs px-1.5 py-0.5 rounded-full bg-yellow-500/15 text-yellow-400 font-600">Credit</span>
+                        )}
+                        {sale.payment_status === 'partial' && (
+                          <span className="text-xs px-1.5 py-0.5 rounded-full bg-yellow-500/15 text-yellow-400 font-600">Partial</span>
+                        )}
+                      </div>
+                      <div className="text-xs text-dark-400 mt-0.5 flex items-center gap-3">
+                        <span className="flex items-center gap-1"><Calendar size={11} /> {fmt(sale.created_at)}</span>
+                        {sale.customer_id ? (
+                          <span
+                            role="button"
+                            onClick={(e) => { e.stopPropagation(); onOpenCustomer?.(sale.customer_id); }}
+                            className="flex items-center gap-1 text-brand-400 hover:text-brand-300 transition-colors"
+                          >
+                            <User size={11} /> {sale.customer_name || 'Customer'}
+                          </span>
+                        ) : (
+                          <span className="flex items-center gap-1 text-dark-500"><User size={11} /> Walk-in</span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className="font-mono font-700 text-brand-400">{cur}{sale.total.toLocaleString()}</div>
+                      {sale.tax > 0 && <div className="text-xs text-dark-400">+tax {cur}{sale.tax}</div>}
+                    </div>
+                    {isOpen ? <ChevronDown size={14} className="text-dark-400" /> : <ChevronRight size={14} className="text-dark-400" />}
+                  </button>
+
+                  {isOpen && (
+                    <div className="px-6 pb-4 animate-in">
+                      <div className="bg-dark-800 rounded-xl border border-dark-600 overflow-hidden">
+                        <table className="w-full text-xs">
+                          <thead>
+                            <tr className="border-b border-dark-600 text-dark-400">
+                              <th className="text-left px-4 py-2">Item</th>
+                              <th className="text-right px-4 py-2">Qty</th>
+                              <th className="text-right px-4 py-2">Price</th>
+                              <th className="text-right px-4 py-2">Total</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {items.map((item, i) => (
+                              <tr key={i} className="border-b border-dark-700 last:border-0">
+                                <td className="px-4 py-2 text-white">{item.name}</td>
+                                <td className="px-4 py-2 text-right text-dark-300">{item.qty}</td>
+                                <td className="px-4 py-2 text-right font-mono text-dark-300">{cur}{item.price.toLocaleString()}</td>
+                                <td className="px-4 py-2 text-right font-mono text-brand-400">{cur}{(item.price * item.qty).toLocaleString()}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
