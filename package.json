@@ -1,6 +1,6 @@
 {
   "name": "cafe-pos",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Core POS Mini — free offline Windows POS for cafes, play areas and small shops, by CoreLogic Solutions",
   "main": "electron/main.js",
   "author": {
@@ -18,7 +18,7 @@
   },
   "build": {
     "appId": "pk.corelogicsolutions.cafepos",
-    "productName": "Cafe POS",
+    "productName": "Core POS Mini",
     "copyright": "Copyright 2026 CoreLogic Solutions",
     "directories": {
       "output": "release",
@@ -62,7 +62,7 @@
       "installerHeaderIcon": "public/icon.ico",
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Cafe POS",
+      "shortcutName": "Core POS Mini",
       "runAfterFinish": true,
       "perMachine": false
     }

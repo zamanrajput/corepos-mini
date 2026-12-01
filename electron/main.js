@@ -14,6 +14,10 @@ const fs   = require('fs');
 // ── Crash-safe startup: log + show a dialog instead of silently dying ──
 // This must be set up BEFORE anything else runs, so we catch errors that
 // happen during config load, DB init, or window creation too.
+// Keep data in the original "Cafe POS" folder so existing installs keep their
+// settings and database after the product rename.
+app.setPath('userData', path.join(app.getPath('appData'), 'Cafe POS'));
+
 const LOG_DIR  = path.join(app.getPath('userData'), 'logs');
 const LOG_FILE = path.join(LOG_DIR, 'error.log');
 // Marker file written on every launch, deleted once the window actually
@@ -39,7 +43,7 @@ function showCrashDialog(context, err) {
   const message = err && err.message ? err.message : String(err);
   try {
     dialog.showErrorBox(
-      'Cafe POS — Failed to start',
+      'Core POS Mini — Failed to start',
       `${context}\n\n${message}\n\nA detailed log has been saved at:\n${LOG_FILE}\n\nPlease share this file with CoreLogic Solutions support (WhatsApp: 03077045417) so we can fix it.`
     );
   } catch {
@@ -632,7 +636,7 @@ ipcMain.handle('export-backup', async () => {
     const { canceled, filePath } = await dialog.showSaveDialog(win, {
       title: 'Save Backup',
       defaultPath: `CafePOS-Backup-${new Date().toISOString().slice(0, 10)}.json`,
-      filters: [{ name: 'Cafe POS Backup', extensions: ['json'] }],
+      filters: [{ name: 'Core POS Mini Backup', extensions: ['json'] }],
     });
     if (canceled || !filePath) return { success: false, canceled: true };
 
@@ -660,7 +664,7 @@ ipcMain.handle('import-backup', async (_, { mode }) => {
   try {
     const { canceled, filePaths } = await dialog.showOpenDialog(win, {
       title: 'Select Backup File',
-      filters: [{ name: 'Cafe POS Backup', extensions: ['json'] }],
+      filters: [{ name: 'Core POS Mini Backup', extensions: ['json'] }],
       properties: ['openFile'],
     });
     if (canceled || !filePaths.length) return { success: false, canceled: true };

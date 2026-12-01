@@ -25,7 +25,7 @@ Log in with `admin` / `1234`.
 npm run electron:build
 ```
 
-Output: `release\Cafe POS Setup <version>.exe` (per-user NSIS installer, no admin needed).
+Output: `release\Core POS Mini Setup <version>.exe` (per-user NSIS installer, no admin needed).
 GitHub Actions does the same on every push to `main` and attaches the installer to the release `v<version>`.
 
 ## Printer setup

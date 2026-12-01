@@ -2,7 +2,7 @@
 
 A free, offline point-of-sale app for Windows — built for small cafes, play areas, food stalls and retail shops. No internet needed, no technical knowledge to run it.
 
-By [CoreLogic Solutions](https://www.corelogicsolutions.pk) · Free Edition · v2.0.0
+By [CoreLogic Solutions](https://www.corelogicsolutions.pk) · Free Edition · v2.0.1
 
 ## Features
 

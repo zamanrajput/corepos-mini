@@ -26,7 +26,7 @@ export default function About() {
             <Coffee size={32} className="text-white" />
           </div>
           <div>
-            <h2 className="font-display font-800 text-2xl text-white leading-tight">Cafe POS</h2>
+            <h2 className="font-display font-800 text-2xl text-white leading-tight">Core POS Mini</h2>
             <p className="text-dark-300 text-sm mt-0.5">Point of Sale System for Cafes & Play Areas</p>
             <div className="flex items-center gap-3 mt-2">
               <span className="px-2 py-0.5 bg-brand-500/15 border border-brand-500/20 text-brand-400 text-xs rounded-full font-600">v{BRAND.version}</span>

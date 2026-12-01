@@ -5,13 +5,13 @@
 ; The Initial Developer of the Original Code is CoreLogic Solutions. All portions of the code written by CoreLogic Solutions are Copyright (c) 2026 CoreLogic Solutions. All Rights Reserved.
 ; Contributor ______________________.
 
-; Custom NSIS hooks for Cafe POS installer
+; Custom NSIS hooks for Core POS Mini installer
 !macro customHeader
   BrandingText "Powered by CoreLogic Solutions · www.corelogicsolutions.pk"
 !macroend
 
 !macro customInstall
-  WriteRegStr HKCU "Software\CoreLogicSolutions\CafePOS" "Version" "2.0.0"
+  WriteRegStr HKCU "Software\CoreLogicSolutions\CafePOS" "Version" "2.0.1"
 !macroend
 
 !macro customUnInstall
