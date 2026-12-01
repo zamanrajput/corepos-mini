@@ -35,6 +35,15 @@ export default {
           300: '#444444',
         }
       },
+      // The `dark` scale doubles as surface colours (bg-/border-dark-*) and as muted
+      // text (text-dark-*). Surface values are near-black, so text needs its own
+      // lighter greys — otherwise labels and captions are unreadable on dark panels.
+      textColor: {
+        dark: { 200: '#d4d4d4', 300: '#b3b3b3', 400: '#9a9a9a', 500: '#808080', 600: '#6a6a6a' },
+      },
+      placeholderColor: {
+        dark: { 300: '#8a8a8a', 400: '#7a7a7a', 500: '#6a6a6a' },
+      },
       fontFamily: {
         display: ['"Syne"', 'sans-serif'],
         body: ['"DM Sans"', 'sans-serif'],
