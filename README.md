@@ -30,9 +30,9 @@ npm run electron:build    # build the NSIS installer into release/
 
 See [BUILD.md](BUILD.md) for details. Pushing to `main` also builds the installer on GitHub Actions and publishes it to Releases.
 
-## Default login and password reset
+## First run, login and password reset
 
-First login is `admin` / `1234` — change it in **Settings → Login Credentials**.
+On first launch the app asks for your business name, phone, address, currency and a username and password. If you skip the login fields it offers the default `admin` / `1234`, which you can change in **Settings → Login Credentials**.
 If the password is forgotten, close the app, delete `%APPDATA%\Cafe POS\config.json` and start it again. Settings return to defaults (`admin` / `1234`); your sales, stock and customers are kept.
 
 ## License and branding

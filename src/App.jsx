@@ -10,13 +10,47 @@
 import { useState, useEffect } from 'react';
 import Login from './pages/Login';
 import Layout from './components/Layout';
+import Setup from './pages/Setup';
 import { api } from './lib/api';
 
 export default function App() {
   const [config, setConfig] = useState(null);
   const [authed, setAuthed] = useState(false);
 
-  useEffect(() => { api.getConfig().then(setConfig); }, []);
+  const [needsSetup, setNeedsSetup] = useState(false);
+
+  useEffect(() => {
+    (async () => {
+      const cfg = await api.getConfig();
+      if (cfg.setupComplete !== true) {
+        // Existing installs (already have sales or a customised shop name) skip setup.
+        const sales = await api.getSales(1).catch(() => []);
+        const existing = (sales && sales.length > 0) || (cfg.shop?.name && cfg.shop.name !== 'Cafe & Play Area');
+        if (existing) {
+          const done = { ...cfg, setupComplete: true };
+          await api.saveConfig(done);
+          setConfig(done);
+          return;
+        }
+        setNeedsSetup(true);
+      }
+      setConfig(cfg);
+    })();
+  }, []);
+
+  const handleSetupComplete = async ({ name, phone, address, currency, username, password }) => {
+    const next = {
+      ...config,
+      shop: { ...config.shop, name, phone, address },
+      currency,
+      auth: { username, password },
+      setupComplete: true,
+    };
+    await api.saveConfig(next);
+    setConfig(next);
+    setNeedsSetup(false);
+    setAuthed(true);
+  };
 
   const handleLogin = (username, password) => {
     if (!config) return false;
@@ -32,6 +66,8 @@ export default function App() {
       <div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
     </div>
   );
+
+  if (needsSetup) return <Setup config={config} onComplete={handleSetupComplete} />;
 
   if (!authed) return <Login onLogin={handleLogin} config={config} />;
 
