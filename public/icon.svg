@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- Background rounded rect -->
+  <rect width="256" height="256" rx="48" fill="#111111"/>
+
+  <!-- Orange glow circle -->
+  <circle cx="128" cy="110" r="72" fill="#f97316" opacity="0.12"/>
+
+  <!-- Cup body -->
+  <path d="M88 90 L96 178 Q96 188 108 188 L148 188 Q160 188 160 178 L168 90 Z"
+        fill="#f97316" opacity="0.95"/>
+
+  <!-- Cup rim -->
+  <rect x="82" y="82" width="92" height="14" rx="7" fill="#fb923c"/>
+
+  <!-- Steam lines -->
+  <path d="M108 68 Q112 58 108 48" stroke="#fed7aa" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <path d="M128 62 Q132 52 128 42" stroke="#fed7aa" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <path d="M148 68 Q152 58 148 48" stroke="#fed7aa" stroke-width="4" stroke-linecap="round" fill="none"/>
+
+  <!-- Cup handle -->
+  <path d="M160 108 Q188 108 188 128 Q188 148 160 148"
+        stroke="#fb923c" stroke-width="10" stroke-linecap="round" fill="none"/>
+
+  <!-- Shine on cup -->
+  <path d="M104 100 L100 160" stroke="white" stroke-width="4" stroke-linecap="round" opacity="0.2"/>
+
+  <!-- Text: POS -->
+  <text x="128" y="224" font-family="Arial Black, sans-serif" font-size="28" font-weight="900"
+        fill="#f97316" text-anchor="middle" letter-spacing="4">POS</text>
+</svg>

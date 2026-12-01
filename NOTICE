@@ -1,0 +1,26 @@
+Core POS Mini
+Copyright (c) 2026 CoreLogic Solutions. All Rights Reserved.
+https://www.corelogicsolutions.pk · contact@corelogicsolutions.pk
+
+Licensed under the Common Public Attribution License Version 1.0 (CPAL-1.0).
+See the LICENSE file for the full text, including Exhibit A (source notice) and
+Exhibit B (attribution information).
+
+Attribution required by Exhibit B
+  Copyright notice:  Copyright (c) 2026 CoreLogic Solutions
+  Phrase:            Powered by CoreLogic Solutions
+  URL:               https://www.corelogicsolutions.pk
+  Larger Works:      display of the attribution is required
+
+Where the attribution appears in this code base
+  src/lib/branding.js, electron/branding.js   single source of the brand text
+  Login screen, About page, Settings, title bar, sidebar
+  Printed receipt and receipt preview (src/lib/receipt.js, src/components/ReceiptModal.jsx)
+  Backup file header and window title (electron/main.js)
+  Windows installer footer (build/installer.nsh)
+
+Source files carry the Exhibit A notice in a header comment. JSON, image and
+lock files cannot hold comments; this NOTICE covers them.
+
+"CoreLogic Solutions" and "Core POS Mini" are names of CoreLogic Solutions.
+This project grants no rights to them beyond the attribution described above.
