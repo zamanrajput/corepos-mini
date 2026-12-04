@@ -8,7 +8,8 @@
  */
 
 import { useState, useEffect, useMemo } from 'react';
-import { Search, AlertTriangle, TrendingDown, Package, RefreshCw } from 'lucide-react';
+import { Search, AlertTriangle, TrendingDown, Package, RefreshCw, ClipboardCopy } from 'lucide-react';
+import { restockText } from '../lib/restock';
 import { api } from '../lib/api';
 
 export default function Inventory({ config }) {
@@ -21,6 +22,16 @@ export default function Inventory({ config }) {
   useEffect(() => { load(); }, []);
 
   const cur = config.currency;
+  const [copied, setCopied] = useState('');
+  const copyRestock = async () => {
+    const text = restockText(items, config.shop?.name || 'our shop');
+    if (!text) { setCopied('Nothing to restock'); }
+    else {
+      try { await navigator.clipboard.writeText(text); setCopied('Copied!'); }
+      catch { setCopied('Copy failed'); }
+    }
+    setTimeout(() => setCopied(''), 2000);
+  };
 
   const filtered = useMemo(() => items.filter(i => {
     const matchSearch = i.name.toLowerCase().includes(search.toLowerCase());
@@ -47,9 +58,15 @@ export default function Inventory({ config }) {
           <h1 className="font-display font-700 text-xl">Inventory</h1>
           <p className="text-dark-400 text-xs mt-0.5">Real-time stock overview</p>
         </div>
-        <button onClick={load} className="flex items-center gap-2 text-sm text-dark-300 hover:text-white transition-colors">
-          <RefreshCw size={14} /> Refresh
-        </button>
+        <div className="flex items-center gap-4">
+          <button onClick={copyRestock} title="Copy low / out-of-stock items as text to send to your supplier"
+            className="flex items-center gap-2 text-sm text-dark-300 hover:text-white transition-colors">
+            <ClipboardCopy size={14} /> {copied || 'Copy restock list'}
+          </button>
+          <button onClick={load} className="flex items-center gap-2 text-sm text-dark-300 hover:text-white transition-colors">
+            <RefreshCw size={14} /> Refresh
+          </button>
+        </div>
       </div>
 
       {/* Stats */}
