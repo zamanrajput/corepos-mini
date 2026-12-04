@@ -343,6 +343,11 @@ function createWindow() {
   win.webContents.on('render-process-gone', (_event, details) => {
     showCrashDialog('Display process crashed', new Error(`reason: ${details.reason}, exitCode: ${details.exitCode}`));
   });
+  // Open external https links (e.g. WhatsApp reminders) in the default browser
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https:\/\//i.test(url)) require('electron').shell.openExternal(url);
+    return { action: 'deny' };
+  });
   win.webContents.on('unresponsive', () => {
     logError('Window unresponsive', new Error('Renderer became unresponsive'));
   });
