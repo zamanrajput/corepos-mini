@@ -1,6 +1,6 @@
 {
   "name": "cafe-pos",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Core POS Mini — free offline Windows POS for cafes, play areas and small shops, by CoreLogic Solutions",
   "main": "electron/main.js",
   "author": {
