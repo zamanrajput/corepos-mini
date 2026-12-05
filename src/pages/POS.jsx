@@ -7,7 +7,8 @@
  * Contributor ______________________.
  */
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import { pickQuickAdd } from '../lib/quickadd';
 import { Search, Plus, Minus, Trash2, Printer, CheckCircle, AlertTriangle, X, Tag, User, UserPlus } from 'lucide-react';
 import { api } from '../lib/api';
 import { buildReceiptHTML } from '../lib/receipt';
@@ -61,6 +62,14 @@ export default function POS({ config }) {
   const [partialAmount, setPartialAmount] = useState('');
 
   useEffect(() => { api.getItems().then(d => { setItems(d); setLoading(false); }); }, []);
+
+  // F2 focuses the item search from anywhere on the POS screen
+  const searchRef = useRef(null);
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'F2') { e.preventDefault(); searchRef.current?.focus(); searchRef.current?.select(); } };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   useEffect(() => {
     if (!custQuery.trim()) { setCustResults([]); return; }
@@ -217,9 +226,18 @@ export default function POS({ config }) {
           <div className="relative">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-dark-300" />
             <input
+              ref={searchRef}
               value={search}
               onChange={e => setSearch(e.target.value)}
-              placeholder="Search items..."
+              onKeyDown={e => {
+                if (e.key === 'Escape') setSearch('');
+                if (e.key === 'Enter') {
+                  const hit = pickQuickAdd(filtered, search);
+                  if (hit) { addToCart(hit); setSearch(''); }
+                  else if (search.trim()) showToast('No in-stock match', 'error');
+                }
+              }}
+              placeholder="Search items... (F2, Enter to add)"
               className="w-full bg-dark-700 border border-dark-500 rounded-xl pl-9 pr-4 py-2.5 text-sm text-white placeholder-dark-300 focus:outline-none focus:border-brand-500 transition-colors"
             />
           </div>
