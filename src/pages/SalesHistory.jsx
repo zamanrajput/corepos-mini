@@ -7,9 +7,10 @@
  * Contributor ______________________.
  */
 
-import { useState, useEffect } from 'react';
-import { BarChart3, TrendingUp, ShoppingBag, Calendar, ChevronDown, ChevronRight, User } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import { BarChart3, TrendingUp, ShoppingBag, Calendar, ChevronDown, ChevronRight, User, ClipboardCopy } from 'lucide-react';
 import { api } from '../lib/api';
+import { daySummary, daySummaryText, parseSaleDate } from '../lib/daysummary';
 
 export default function SalesHistory({ config, onOpenCustomer }) {
   const [sales, setSales]     = useState([]);
@@ -26,17 +27,40 @@ export default function SalesHistory({ config, onOpenCustomer }) {
   }, []);
 
   const cur = config.currency;
+  const today = useMemo(() => daySummary(sales), [sales]);
+  const [copied, setCopied] = useState('');
+  const copySummary = async () => {
+    // Fetch a wider window so busy days are fully counted.
+    const all = await api.getSales(2000).catch(() => sales);
+    const sum = daySummary(all);
+    if (!sum.orders) setCopied('No sales today');
+    else {
+      const text = daySummaryText(sum, { shopName: config.shop?.name || 'our shop', currency: cur });
+      try { await navigator.clipboard.writeText(text); setCopied('Copied!'); }
+      catch { setCopied('Copy failed'); }
+    }
+    setTimeout(() => setCopied(''), 2000);
+  };
 
-  const fmt = (dt) => new Date(dt).toLocaleString('en-PK', {
+  const fmt = (dt) => parseSaleDate(dt).toLocaleString('en-PK', {
     day: '2-digit', month: 'short', year: 'numeric',
     hour: '2-digit', minute: '2-digit',
   });
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      <div className="px-6 py-4 border-b border-dark-600">
-        <h1 className="font-display font-700 text-xl">Sales History</h1>
-        <p className="text-dark-400 text-xs mt-0.5">Transaction records</p>
+      <div className="px-6 py-4 border-b border-dark-600 flex items-center justify-between">
+        <div>
+          <h1 className="font-display font-700 text-xl">Sales History</h1>
+          <p className="text-dark-400 text-xs mt-0.5">Transaction records</p>
+        </div>
+        <button
+          onClick={copySummary}
+          title="Copy today's closing summary to share on WhatsApp"
+          className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-dark-800 border border-dark-600 text-xs text-white hover:border-brand-500 transition-colors"
+        >
+          <ClipboardCopy size={14} /> {copied || 'Copy day summary'}
+        </button>
       </div>
 
       {/* Stats row */}
@@ -54,6 +78,21 @@ export default function SalesHistory({ config, onOpenCustomer }) {
               <div className="text-dark-400 text-xs">{s.sub}</div>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Today's top items */}
+      {today.top.length > 0 && (
+        <div className="px-6 py-3 border-b border-dark-600 flex items-center gap-2 flex-wrap text-xs">
+          <span className="text-dark-400 flex items-center gap-1"><TrendingUp size={12} /> Top today:</span>
+          {today.top.map(t => (
+            <span key={t.name} className="px-2 py-1 rounded-full bg-brand-500/15 text-brand-400 font-600">
+              {t.name} ×{t.qty}
+            </span>
+          ))}
+          {today.credit > 0 && (
+            <span className="ml-auto text-yellow-400">On credit today: {cur}{today.credit.toLocaleString()}</span>
+          )}
         </div>
       )}
 
