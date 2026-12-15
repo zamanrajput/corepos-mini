@@ -1,0 +1,55 @@
+// Day closing summary helpers (pure). Builds today's totals and shareable text.
+
+// SQLite datetime('now') is UTC without a zone ("YYYY-MM-DD HH:MM:SS"); treat it as UTC.
+export function parseSaleDate(s) {
+  const str = String(s || '');
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(str)) return new Date(str.replace(' ', 'T') + 'Z');
+  return new Date(str);
+}
+
+const sameLocalDay = (a, b) =>
+  a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+
+export function daySummary(sales, day = new Date(), topN = 5) {
+  const list = sales.filter(s => sameLocalDay(parseSaleDate(s.created_at), day));
+  let total = 0, collected = 0;
+  const byItem = new Map();
+  for (const s of list) {
+    total += Number(s.total) || 0;
+    collected += s.payment_status === 'paid' || !s.payment_status ? Number(s.total) || 0 : Number(s.paid_amount) || 0;
+    let items = [];
+    try { items = JSON.parse(s.items_json || '[]'); } catch { /* skip bad row */ }
+    for (const i of items) {
+      const key = i.name || 'Item';
+      const row = byItem.get(key) || { name: key, qty: 0, amount: 0 };
+      row.qty += Number(i.qty) || 0;
+      row.amount += (Number(i.price) || 0) * (Number(i.qty) || 0);
+      byItem.set(key, row);
+    }
+  }
+  const round = (n) => Math.round(n * 100) / 100;
+  const top = [...byItem.values()].sort((a, b) => b.qty - a.qty || b.amount - a.amount).slice(0, topN);
+  return {
+    orders: list.length,
+    total: round(total),
+    collected: round(collected),
+    credit: round(total - collected),
+    avg: list.length ? Math.round(total / list.length) : 0,
+    top,
+  };
+}
+
+export function daySummaryText(sum, { shopName, currency, day = new Date() }) {
+  const money = (n) => `${currency}${Number(n || 0).toLocaleString()}`;
+  const d = day.toLocaleDateString('en-PK', { day: '2-digit', month: 'short', year: 'numeric' });
+  return [
+    `Day summary - ${shopName} (${d})`,
+    '',
+    `Orders: ${sum.orders}`,
+    `Total sales: ${money(sum.total)}`,
+    `Cash collected: ${money(sum.collected)}`,
+    ...(sum.credit > 0 ? [`On credit (khata): ${money(sum.credit)}`] : []),
+    `Avg order: ${money(sum.avg)}`,
+    ...(sum.top.length ? ['', 'Top items:', ...sum.top.map((t, n) => `${n + 1}. ${t.name} x${t.qty} - ${money(t.amount)}`)] : []),
+  ].join('\n');
+}
