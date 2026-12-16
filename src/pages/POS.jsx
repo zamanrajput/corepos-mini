@@ -8,6 +8,7 @@
  */
 
 import { useState, useEffect, useMemo, useRef } from 'react';
+import { suggestCash, cashChange } from '../lib/cashchange';
 import { pickQuickAdd } from '../lib/quickadd';
 import { Search, Plus, Minus, Trash2, Printer, CheckCircle, AlertTriangle, X, Tag, User, UserPlus } from 'lucide-react';
 import { api } from '../lib/api';
@@ -60,6 +61,7 @@ export default function POS({ config }) {
   const [showAddCustomer, setShowAddCustomer]   = useState(false);
   const [paymentMode, setPaymentMode]     = useState('paid'); // paid | partial | credit
   const [partialAmount, setPartialAmount] = useState('');
+  const [cashGiven, setCashGiven]         = useState(''); // cash handed over, for change
 
   useEffect(() => { api.getItems().then(d => { setItems(d); setLoading(false); }); }, []);
 
@@ -131,6 +133,9 @@ export default function POS({ config }) {
   const isCredit    = !!customer && paymentMode !== 'paid';
   const paidNow     = paymentMode === 'paid' ? total : (paymentMode === 'partial' ? Number(partialAmount) || 0 : 0);
   const dueNow      = Math.max(0, Math.round((total - paidNow) * 100) / 100);
+  // Cash/change helper only for fully-paid sales (walk-in or paid in full).
+  const cashMode    = cart.length > 0 && paymentMode === 'paid';
+  const cashInfo    = cashMode ? cashChange(total, cashGiven) : null;
   const projectedBalance = customer ? (customer.balance || 0) + (isCredit ? dueNow : 0) : 0;
   const overLimit = !!customer && customer.credit_limit > 0 && isCredit && projectedBalance > customer.credit_limit;
 
@@ -155,6 +160,9 @@ export default function POS({ config }) {
     if (paymentMode === 'partial' && (!partialAmount || Number(partialAmount) <= 0)) {
       showToast('Enter a valid amount received', 'error'); return;
     }
+    if (cashInfo && cashInfo.short > 0) {
+      showToast(`Cash is short by ${config.currency}${cashInfo.short.toLocaleString()}`, 'error'); return;
+    }
     setProcessing(true);
     try {
       const result = await api.createSale({
@@ -169,7 +177,8 @@ export default function POS({ config }) {
       const autoPrint   = config.printer?.autoPrint  !== false; // default true
       const showPreview = config.printer?.showPreview !== false; // default true
 
-      const receiptData = { invoiceNo, items: [...cart], subtotal, tax, total, customerName: customer?.name, customerPhone: customer?.phone, dueAmount };
+      const receiptData = { invoiceNo, items: [...cart], subtotal, tax, total, customerName: customer?.name, customerPhone: customer?.phone, dueAmount,
+        cashReceived: cashInfo ? Number(cashGiven) : null, changeDue: cashInfo ? cashInfo.change : null };
 
       // Auto-print if printer enabled AND autoPrint is on
       if (config.printer?.enabled && autoPrint) {
@@ -189,6 +198,7 @@ export default function POS({ config }) {
       const updated = await api.getItems();
       setItems(updated);
       setCart([]);
+      setCashGiven('');
       clearCustomer();
     } catch (e) {
       showToast('Sale failed: ' + e.message, 'error');
@@ -423,6 +433,30 @@ export default function POS({ config }) {
               <span className="font-display">Total</span>
               <span className="font-mono text-brand-400">{cur}{total.toLocaleString()}</span>
             </div>
+            {cashMode && (
+              <div className="pt-2 space-y-1.5">
+                <div className="flex items-center gap-2">
+                  <span className="text-dark-300 text-xs whitespace-nowrap">Cash received</span>
+                  <input type="number" min="0" value={cashGiven}
+                    onChange={e => setCashGiven(e.target.value)}
+                    onKeyDown={e => { if (e.key === 'Enter') handleCheckout(); }}
+                    placeholder="optional"
+                    className="flex-1 min-w-0 bg-dark-700 border border-dark-600 rounded-lg px-2 py-1 text-right font-mono text-sm text-white focus:outline-none focus:border-brand-500" />
+                </div>
+                <div className="flex gap-1.5 flex-wrap">
+                  {suggestCash(total).map(v => (
+                    <button key={v} onClick={() => setCashGiven(String(v))}
+                      className="px-2 py-0.5 rounded-lg bg-dark-700 hover:bg-dark-600 text-xs font-mono text-dark-200 transition-colors">
+                      {cur}{v.toLocaleString()}
+                    </button>
+                  ))}
+                </div>
+                {cashInfo && (cashInfo.short > 0
+                  ? <div className="flex justify-between text-red-400 text-xs"><span>Short by</span><span className="font-mono">{cur}{cashInfo.short.toLocaleString()}</span></div>
+                  : <div className="flex justify-between text-green-400 font-700"><span>Change to return</span><span className="font-mono">{cur}{cashInfo.change.toLocaleString()}</span></div>
+                )}
+              </div>
+            )}
             {customer && dueNow > 0 && (
               <div className="flex justify-between text-yellow-400 text-xs">
                 <span>Balance Due (Udhaar)</span>
@@ -432,7 +466,7 @@ export default function POS({ config }) {
           </div>
 
           <button onClick={handleCheckout}
-            disabled={cart.length === 0 || processing || overLimit || (paymentMode === 'partial' && (!partialAmount || Number(partialAmount) <= 0))}
+            disabled={cart.length === 0 || processing || overLimit || (cashInfo && cashInfo.short > 0) || (paymentMode === 'partial' && (!partialAmount || Number(partialAmount) <= 0))}
             className="w-full bg-brand-500 hover:bg-brand-600 active:bg-brand-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-700 py-3.5 rounded-xl transition-colors flex items-center justify-center gap-2">
             {processing
               ? <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
