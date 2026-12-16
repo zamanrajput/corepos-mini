@@ -9,7 +9,7 @@
 
 import { BRAND } from './branding';
 
-export function buildReceiptHTML({ invoiceNo, items, subtotal, tax, total, config, customerName, customerPhone, dueAmount }) {
+export function buildReceiptHTML({ invoiceNo, items, subtotal, tax, total, config, customerName, customerPhone, dueAmount, cashReceived, changeDue }) {
   const cur = config.currency;
   const now = new Date().toLocaleString('en-PK', {
     day: '2-digit', month: 'short', year: 'numeric',
@@ -23,6 +23,11 @@ export function buildReceiptHTML({ invoiceNo, items, subtotal, tax, total, confi
   const balanceDueRow = dueAmount > 0 ? `
     <div class="line"></div>
     <div class="row bold"><span>UDHAAR / BALANCE DUE</span><span>${cur}${dueAmount.toLocaleString()}</span></div>
+  ` : '';
+
+  const cashRows = cashReceived > 0 ? `
+    <div class="row sm"><span>Cash received</span><span>${cur}${cashReceived.toLocaleString()}</span></div>
+    <div class="row sm"><span>Change</span><span class="bold">${cur}${(changeDue || 0).toLocaleString()}</span></div>
   ` : '';
 
   const itemRows = items.map(item => `
@@ -53,6 +58,7 @@ export function buildReceiptHTML({ invoiceNo, items, subtotal, tax, total, confi
     ${taxRow}
     <div class="line"></div>
     <div class="row bold big"><span>TOTAL</span><span>${cur}${total.toLocaleString()}</span></div>
+    ${cashRows}
     ${balanceDueRow}
     <div class="line"></div>
     <div class="center sm" style="margin-top:4px">${config.shop.footer}</div>
