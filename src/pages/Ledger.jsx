@@ -10,11 +10,11 @@
 import { useState, useEffect } from 'react';
 import {
   Users, Search, UserPlus, ArrowLeft, Phone, MapPin, Wallet,
-  TrendingUp, TrendingDown, Receipt, AlertCircle, Edit2, ChevronRight, MessageCircle
+  TrendingUp, TrendingDown, Receipt, AlertCircle, Edit2, ChevronRight, MessageCircle, ClipboardCopy
 } from 'lucide-react';
 import { api } from '../lib/api';
 import CustomerFormModal from '../components/CustomerFormModal';
-import { waNumber, reminderText } from '../lib/reminder';
+import { waNumber, reminderText, statementText } from '../lib/reminder';
 
 export default function Ledger({ config, navRequest }) {
   const [tab, setTab]           = useState('all'); // all | credit
@@ -176,6 +176,7 @@ function CustomerDetail({ customerId, config, onBack }) {
   const [payNote, setPayNote]     = useState('');
   const [saving, setSaving]       = useState(false);
   const [error, setError]         = useState('');
+  const [stmtMsg, setStmtMsg]     = useState('');
 
   const cur = config.currency;
 
@@ -216,6 +217,16 @@ function CustomerDetail({ customerId, config, onBack }) {
     window.open(`https://wa.me/${num}?text=${encodeURIComponent(text)}`, '_blank');
   };
 
+  const copyStatement = async () => {
+    const text = statementText({
+      shopName: config.shop?.name || 'our shop', customerName: data.customer.name,
+      currency: cur, entries: data.entries, balance: data.balance,
+    });
+    try { await navigator.clipboard.writeText(text); setStmtMsg('Copied!'); }
+    catch { setStmtMsg('Copy failed'); }
+    setTimeout(() => setStmtMsg(''), 2000);
+  };
+
   if (loading || !data) {
     return (
       <div className="flex items-center justify-center h-full">
@@ -243,6 +254,10 @@ function CustomerDetail({ customerId, config, onBack }) {
         <button onClick={() => setShowEdit(true)}
           className="flex items-center gap-1.5 text-xs text-dark-300 hover:text-white px-3 py-2 rounded-xl hover:bg-dark-700 transition-colors">
           <Edit2 size={13} /> Edit
+        </button>
+        <button onClick={copyStatement} title="Copy full statement with running balance (paste in WhatsApp)"
+          className="flex items-center gap-1.5 text-xs text-dark-300 hover:text-white px-3 py-2 rounded-xl hover:bg-dark-700 transition-colors">
+          <ClipboardCopy size={13} /> {stmtMsg || 'Copy Statement'}
         </button>
         {balance > 0 && (
           <button onClick={sendReminder} title="Open WhatsApp with a balance reminder (text is also copied)"
