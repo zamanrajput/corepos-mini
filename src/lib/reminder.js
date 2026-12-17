@@ -27,3 +27,31 @@ export function reminderText({ shopName, customerName, balance, currency, entrie
     'Please clear it at your convenience. Thank you!',
   ].join('\n');
 }
+
+// Full khata statement with running balance (entries oldest-first, as the ledger returns them).
+export function statementText({ shopName, customerName, currency, entries = [], balance, now = new Date() }) {
+  const money = (n) => `${currency}${Number(n || 0).toLocaleString()}`;
+  const day = (s) => {
+    const str = String(s || '');
+    const d = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(str) ? new Date(str.replace(' ', 'T') + 'Z') : new Date(str);
+    return d.toLocaleDateString('en-PK', { day: '2-digit', month: 'short', year: 'numeric' });
+  };
+  let run = 0;
+  const lines = entries.map(e => {
+    run = Math.round((run + (Number(e.debit) || 0) - (Number(e.credit) || 0)) * 100) / 100;
+    const paid = (Number(e.credit) || 0) > 0;
+    const label = e.invoice_no ? `Bill ${e.invoice_no}` : (e.note || (paid ? 'Payment' : 'Credit'));
+    const amt = paid ? `-${money(e.credit)}` : `+${money(e.debit)}`;
+    return `${day(e.created_at)}  ${label}  ${amt}  = ${money(run)}`;
+  });
+  const closing = balance ?? run;
+  return [
+    `Account statement - ${shopName}`,
+    `Customer: ${customerName}`,
+    `Date: ${now.toLocaleDateString('en-PK', { day: '2-digit', month: 'short', year: 'numeric' })}`,
+    '',
+    ...(lines.length ? lines : ['No entries yet.']),
+    '',
+    closing > 0 ? `Balance due: ${money(closing)}` : closing < 0 ? `Advance with shop: ${money(-closing)}` : 'Account clear. Thank you!',
+  ].join('\n');
+}
