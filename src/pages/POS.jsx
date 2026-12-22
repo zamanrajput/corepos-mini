@@ -10,7 +10,8 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { suggestCash, cashChange } from '../lib/cashchange';
 import { pickQuickAdd } from '../lib/quickadd';
-import { Search, Plus, Minus, Trash2, Printer, CheckCircle, AlertTriangle, X, Tag, User, UserPlus } from 'lucide-react';
+import { holdBill, recallBill, billTotal, loadHeld, saveHeld, MAX_HELD } from '../lib/holdbills';
+import { Search, Plus, Minus, Trash2, Printer, CheckCircle, AlertTriangle, X, Tag, User, UserPlus, PauseCircle } from 'lucide-react';
 import { api } from '../lib/api';
 import { buildReceiptHTML } from '../lib/receipt';
 import ReceiptModal from '../components/ReceiptModal';
@@ -62,13 +63,18 @@ export default function POS({ config }) {
   const [paymentMode, setPaymentMode]     = useState('paid'); // paid | partial | credit
   const [partialAmount, setPartialAmount] = useState('');
   const [cashGiven, setCashGiven]         = useState(''); // cash handed over, for change
+  const [held, setHeld]                   = useState(() => loadHeld(window.localStorage)); // parked bills
+  useEffect(() => { saveHeld(window.localStorage, held); }, [held]);
 
   useEffect(() => { api.getItems().then(d => { setItems(d); setLoading(false); }); }, []);
 
   // F2 focuses the item search from anywhere on the POS screen
   const searchRef = useRef(null);
   useEffect(() => {
-    const onKey = (e) => { if (e.key === 'F2') { e.preventDefault(); searchRef.current?.focus(); searchRef.current?.select(); } };
+    const onKey = (e) => {
+      if (e.key === 'F2') { e.preventDefault(); searchRef.current?.focus(); searchRef.current?.select(); }
+      if (e.key === 'F8') { e.preventDefault(); holdRef.current?.(); } // F8 = hold bill
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
@@ -153,6 +159,30 @@ export default function POS({ config }) {
     setPaymentMode('paid');
     setPartialAmount('');
   };
+
+  // Park the current cart (and customer) so the next customer can be served.
+  const holdCurrent = () => {
+    if (!cart.length) return;
+    if (held.length >= MAX_HELD) { showToast(`Max ${MAX_HELD} held bills — recall one first`, 'warn'); return; }
+    setHeld(h => holdBill(h, cart, customer));
+    setCart([]); setCashGiven(''); clearCustomer();
+    showToast('Bill on hold', 'success');
+  };
+  const holdRef = useRef(holdCurrent);
+  holdRef.current = holdCurrent;
+
+  // Bring a held bill back. If a cart is open, it is parked in its place (swap).
+  const recallHeld = (id) => {
+    let base = held;
+    if (cart.length) base = holdBill(base, cart, customer);
+    const { bill, rest } = recallBill(base, id, items);
+    if (!bill) return;
+    setHeld(rest);
+    setCart(bill.cart); setCashGiven('');
+    if (bill.customer) selectCustomer(bill.customer); else clearCustomer();
+    if (!bill.cart.length) showToast('Held items are out of stock now', 'warn');
+  };
+  const discardHeld = (id) => setHeld(h => h.filter(b => b.id !== id));
 
   const handleCheckout = async () => {
     if (cart.length === 0) return;
@@ -299,11 +329,33 @@ export default function POS({ config }) {
         <div className="p-4 border-b border-dark-600 flex items-center justify-between">
           <h2 className="font-display font-700 text-lg">Order</h2>
           {cart.length > 0 && (
-            <button onClick={() => setCart([])} className="text-xs text-dark-400 hover:text-red-400 flex items-center gap-1 transition-colors">
-              <X size={12} /> Clear
-            </button>
+            <div className="flex items-center gap-3">
+              <button onClick={holdCurrent} title="Park this bill and serve the next customer (F8)"
+                className="text-xs text-dark-300 hover:text-yellow-400 flex items-center gap-1 transition-colors">
+                <PauseCircle size={12} /> Hold
+              </button>
+              <button onClick={() => setCart([])} className="text-xs text-dark-400 hover:text-red-400 flex items-center gap-1 transition-colors">
+                <X size={12} /> Clear
+              </button>
+            </div>
           )}
         </div>
+
+        {held.length > 0 && (
+          <div className="px-4 py-2 border-b border-dark-600 flex gap-1.5 flex-wrap">
+            {held.map((b, n) => (
+              <div key={b.id} className="flex items-center rounded-lg bg-yellow-500/10 border border-yellow-500/30 text-xs">
+                <button onClick={() => recallHeld(b.id)} title="Recall this bill"
+                  className="pl-2 pr-1 py-1 text-yellow-300 hover:text-yellow-200">
+                  #{n + 1} {b.customer?.name || 'Walk-in'} · {cur}{billTotal(b).toLocaleString()}
+                </button>
+                <button onClick={() => discardHeld(b.id)} title="Discard" className="pr-1.5 text-dark-400 hover:text-red-400">
+                  <X size={11} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* Customer picker */}
         <div className="px-4 pt-3 pb-1 border-b border-dark-600 relative">
