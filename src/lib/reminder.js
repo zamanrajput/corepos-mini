@@ -55,3 +55,19 @@ export function statementText({ shopName, customerName, currency, entries = [], 
     closing > 0 ? `Balance due: ${money(closing)}` : closing < 0 ? `Advance with shop: ${money(-closing)}` : 'Account clear. Thank you!',
   ].join('\n');
 }
+
+// Owner's collection list: every customer with a balance, biggest first, with total.
+export function udhaarListText({ shopName, currency, customers = [], now = new Date() }) {
+  const money = (n) => `${currency}${Number(n || 0).toLocaleString()}`;
+  const list = customers.filter(c => c.balance > 0).sort((a, b) => b.balance - a.balance || a.name.localeCompare(b.name));
+  if (!list.length) return '';
+  const total = Math.round(list.reduce((a, c) => a + c.balance, 0) * 100) / 100;
+  const d = now.toLocaleDateString('en-PK', { day: '2-digit', month: 'short', year: 'numeric' });
+  return [
+    `Udhaar list - ${shopName} (${d})`,
+    '',
+    ...list.map((c, n) => `${n + 1}. ${c.name}${c.phone ? ` (${c.phone})` : ''} - ${money(c.balance)}`),
+    '',
+    `Total outstanding: ${money(total)} from ${list.length} customer${list.length !== 1 ? 's' : ''}`,
+  ].join('\n');
+}

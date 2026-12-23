@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { api } from '../lib/api';
 import CustomerFormModal from '../components/CustomerFormModal';
-import { waNumber, reminderText, statementText } from '../lib/reminder';
+import { waNumber, reminderText, statementText, udhaarListText } from '../lib/reminder';
 
 export default function Ledger({ config, navRequest }) {
   const [tab, setTab]           = useState('all'); // all | credit
@@ -25,6 +25,16 @@ export default function Ledger({ config, navRequest }) {
   const [activeId, setActiveId] = useState(null);
   const [showAdd, setShowAdd]   = useState(false);
   const [consumedTs, setConsumedTs] = useState(null);
+  const [listMsg, setListMsg]   = useState('');
+  const copyUdhaarList = async () => {
+    const text = udhaarListText({ shopName: config.shop?.name || 'our shop', currency: config.currency, customers: creditReport?.customers || [] });
+    if (!text) setListMsg('No balances');
+    else {
+      try { await navigator.clipboard.writeText(text); setListMsg('Copied!'); }
+      catch { setListMsg('Copy failed'); }
+    }
+    setTimeout(() => setListMsg(''), 2000);
+  };
 
   const cur = config.currency;
 
@@ -99,6 +109,10 @@ export default function Ledger({ config, navRequest }) {
             <div className="text-white text-xs font-500 mt-0.5">Total Outstanding</div>
             <div className="text-dark-400 text-xs">{creditReport.customers.length} customer{creditReport.customers.length !== 1 ? 's' : ''} with balance</div>
           </div>
+          <button onClick={copyUdhaarList} title="Copy all balances, biggest first, for collection rounds"
+            className="ml-3 align-top inline-flex items-center gap-1.5 text-xs text-dark-300 hover:text-white px-3 py-2 rounded-xl bg-dark-800 border border-dark-600 hover:border-brand-500 transition-colors">
+            <ClipboardCopy size={13} /> {listMsg || 'Copy Udhaar List'}
+          </button>
         </div>
       )}
 
