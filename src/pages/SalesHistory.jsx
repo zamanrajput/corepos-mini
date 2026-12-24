@@ -10,7 +10,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { BarChart3, TrendingUp, ShoppingBag, Calendar, ChevronDown, ChevronRight, User, ClipboardCopy } from 'lucide-react';
 import { api } from '../lib/api';
-import { daySummary, daySummaryText, parseSaleDate } from '../lib/daysummary';
+import { daySummary, daySummaryText, parseSaleDate, weekTrend } from '../lib/daysummary';
 
 export default function SalesHistory({ config, onOpenCustomer }) {
   const [sales, setSales]     = useState([]);
@@ -28,6 +28,10 @@ export default function SalesHistory({ config, onOpenCustomer }) {
 
   const cur = config.currency;
   const today = useMemo(() => daySummary(sales), [sales]);
+  const [weekSales, setWeekSales] = useState([]);
+  useEffect(() => { api.getSales(3000).then(setWeekSales).catch(() => {}); }, []);
+  const week = useMemo(() => weekTrend(weekSales), [weekSales]);
+  const weekTotal = week.reduce((a, d) => a + d.total, 0);
   const [copied, setCopied] = useState('');
   const copySummary = async () => {
     // Fetch a wider window so busy days are fully counted.
@@ -93,6 +97,27 @@ export default function SalesHistory({ config, onOpenCustomer }) {
           {today.credit > 0 && (
             <span className="ml-auto text-yellow-400">On credit today: {cur}{today.credit.toLocaleString()}</span>
           )}
+        </div>
+      )}
+
+      {/* Last 7 days trend */}
+      {weekTotal > 0 && (
+        <div className="px-6 py-3 border-b border-dark-600">
+          <div className="flex items-center justify-between text-xs mb-2">
+            <span className="text-dark-400 flex items-center gap-1"><BarChart3 size={12} /> Last 7 days</span>
+            <span className="text-dark-300">Total <span className="font-mono text-brand-400">{cur}{weekTotal.toLocaleString()}</span></span>
+          </div>
+          <div className="flex items-end gap-2 h-16">
+            {week.map((d, i) => (
+              <div key={i} className="flex-1 flex flex-col items-center justify-end h-full"
+                title={`${d.date.toLocaleDateString('en-PK', { weekday: 'short', day: '2-digit', month: 'short' })}: ${cur}${d.total.toLocaleString()} (${d.orders} orders)`}>
+                <div className={`w-full rounded-t ${d.isBest ? 'bg-brand-400' : 'bg-brand-500/40'}`} style={{ height: `${Math.max(d.pct, d.total > 0 ? 4 : 1)}%` }} />
+                <span className={`text-[10px] mt-1 ${i === week.length - 1 ? 'text-white font-600' : 'text-dark-400'}`}>
+                  {i === week.length - 1 ? 'Today' : d.date.toLocaleDateString('en-PK', { weekday: 'short' })}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
