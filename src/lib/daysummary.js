@@ -53,3 +53,15 @@ export function daySummaryText(sum, { shopName, currency, day = new Date() }) {
     ...(sum.top.length ? ['', 'Top items:', ...sum.top.map((t, n) => `${n + 1}. ${t.name} x${t.qty} - ${money(t.amount)}`)] : []),
   ].join('\n');
 }
+
+// Last N days (oldest first) with totals, for a quick trend strip.
+export function weekTrend(sales, end = new Date(), days = 7) {
+  const out = [];
+  for (let k = days - 1; k >= 0; k--) {
+    const d = new Date(end.getFullYear(), end.getMonth(), end.getDate() - k);
+    const s = daySummary(sales, d, 0);
+    out.push({ date: d, total: s.total, orders: s.orders });
+  }
+  const best = Math.max(0, ...out.map(o => o.total));
+  return out.map(o => ({ ...o, pct: best ? Math.round((o.total / best) * 100) : 0, isBest: best > 0 && o.total === best }));
+}
