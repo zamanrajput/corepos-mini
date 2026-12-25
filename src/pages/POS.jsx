@@ -11,7 +11,7 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { suggestCash, cashChange } from '../lib/cashchange';
 import { pickQuickAdd } from '../lib/quickadd';
 import { holdBill, recallBill, billTotal, loadHeld, saveHeld, MAX_HELD } from '../lib/holdbills';
-import { Search, Plus, Minus, Trash2, Printer, CheckCircle, AlertTriangle, X, Tag, User, UserPlus, PauseCircle } from 'lucide-react';
+import { Search, Plus, Minus, Trash2, Printer, CheckCircle, AlertTriangle, X, Tag, User, UserPlus, PauseCircle, RotateCcw } from 'lucide-react';
 import { api } from '../lib/api';
 import { buildReceiptHTML } from '../lib/receipt';
 import ReceiptModal from '../components/ReceiptModal';
@@ -65,6 +65,16 @@ export default function POS({ config }) {
   const [cashGiven, setCashGiven]         = useState(''); // cash handed over, for change
   const [held, setHeld]                   = useState(() => loadHeld(window.localStorage)); // parked bills
   useEffect(() => { saveHeld(window.localStorage, held); }, [held]);
+  // Last completed sale, kept so the cashier can reprint it (F9) — survives restarts.
+  const [lastReceipt, setLastReceipt] = useState(() => {
+    try { return JSON.parse(window.localStorage.getItem('corepos.lastReceipt') || 'null'); } catch { return null; }
+  });
+  const reprintLast = () => {
+    if (!lastReceipt) { showToast('No receipt to reprint yet', 'warn'); return; }
+    setReceipt({ ...lastReceipt, reprint: true });
+  };
+  const reprintRef = useRef(reprintLast);
+  reprintRef.current = reprintLast;
 
   useEffect(() => { api.getItems().then(d => { setItems(d); setLoading(false); }); }, []);
 
@@ -74,6 +84,7 @@ export default function POS({ config }) {
     const onKey = (e) => {
       if (e.key === 'F2') { e.preventDefault(); searchRef.current?.focus(); searchRef.current?.select(); }
       if (e.key === 'F8') { e.preventDefault(); holdRef.current?.(); } // F8 = hold bill
+      if (e.key === 'F9') { e.preventDefault(); reprintRef.current?.(); } // F9 = reprint last receipt
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -208,7 +219,9 @@ export default function POS({ config }) {
       const showPreview = config.printer?.showPreview !== false; // default true
 
       const receiptData = { invoiceNo, items: [...cart], subtotal, tax, total, customerName: customer?.name, customerPhone: customer?.phone, dueAmount,
-        cashReceived: cashInfo ? Number(cashGiven) : null, changeDue: cashInfo ? cashInfo.change : null };
+        cashReceived: cashInfo ? Number(cashGiven) : null, changeDue: cashInfo ? cashInfo.change : null, at: Date.now() };
+      setLastReceipt(receiptData);
+      try { window.localStorage.setItem('corepos.lastReceipt', JSON.stringify(receiptData)); } catch { /* ignore */ }
 
       // Auto-print if printer enabled AND autoPrint is on
       if (config.printer?.enabled && autoPrint) {
@@ -328,6 +341,12 @@ export default function POS({ config }) {
       <div className="w-80 flex flex-col bg-dark-800">
         <div className="p-4 border-b border-dark-600 flex items-center justify-between">
           <h2 className="font-display font-700 text-lg">Order</h2>
+          {cart.length === 0 && lastReceipt && (
+            <button onClick={reprintLast} title={`Reprint ${lastReceipt.invoiceNo} (F9)`}
+              className="text-xs text-dark-300 hover:text-white flex items-center gap-1 transition-colors">
+              <RotateCcw size={12} /> Reprint last
+            </button>
+          )}
           {cart.length > 0 && (
             <div className="flex items-center gap-3">
               <button onClick={holdCurrent} title="Park this bill and serve the next customer (F8)"
