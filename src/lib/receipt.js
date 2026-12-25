@@ -9,9 +9,9 @@
 
 import { BRAND } from './branding';
 
-export function buildReceiptHTML({ invoiceNo, items, subtotal, tax, total, config, customerName, customerPhone, dueAmount, cashReceived, changeDue }) {
+export function buildReceiptHTML({ invoiceNo, items, subtotal, tax, total, config, customerName, customerPhone, dueAmount, cashReceived, changeDue, at, reprint }) {
   const cur = config.currency;
-  const now = new Date().toLocaleString('en-PK', {
+  const now = (at ? new Date(at) : new Date()).toLocaleString('en-PK', {
     day: '2-digit', month: 'short', year: 'numeric',
     hour: '2-digit', minute: '2-digit',
   });
@@ -48,6 +48,7 @@ export function buildReceiptHTML({ invoiceNo, items, subtotal, tax, total, confi
     <div class="center sm">${config.shop.address}</div>
     <div class="center sm">${config.shop.phone}</div>
     <div class="line"></div>
+    ${reprint ? '<div class="center bold">** DUPLICATE COPY **</div>' : ''}
     <div class="row"><span>Invoice:</span><span class="bold">${invoiceNo}</span></div>
     <div class="row sm"><span>Date:</span><span>${now}</span></div>
     ${customerRow}
