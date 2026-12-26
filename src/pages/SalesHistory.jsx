@@ -8,8 +8,9 @@
  */
 
 import { useState, useEffect, useMemo } from 'react';
-import { BarChart3, TrendingUp, ShoppingBag, Calendar, ChevronDown, ChevronRight, User, ClipboardCopy } from 'lucide-react';
+import { BarChart3, TrendingUp, ShoppingBag, Calendar, ChevronDown, ChevronRight, User, ClipboardCopy, Search, X } from 'lucide-react';
 import { api } from '../lib/api';
+import { filterSales } from '../lib/salesfilter';
 import { daySummary, daySummaryText, parseSaleDate, weekTrend } from '../lib/daysummary';
 
 export default function SalesHistory({ config, onOpenCustomer }) {
@@ -32,6 +33,14 @@ export default function SalesHistory({ config, onOpenCustomer }) {
   useEffect(() => { api.getSales(3000).then(setWeekSales).catch(() => {}); }, []);
   const week = useMemo(() => weekTrend(weekSales), [weekSales]);
   const weekTotal = week.reduce((a, d) => a + d.total, 0);
+  const [query, setQuery] = useState('');
+  const [creditOnly, setCreditOnly] = useState(false);
+  const searching = !!query.trim() || creditOnly;
+  // While searching, look through the wider history (up to 3000 sales), else the latest 100.
+  const shown = useMemo(
+    () => searching ? filterSales(weekSales.length ? weekSales : sales, query, { creditOnly }).slice(0, 300) : sales,
+    [searching, weekSales, sales, query, creditOnly]
+  );
   const [copied, setCopied] = useState('');
   const copySummary = async () => {
     // Fetch a wider window so busy days are fully counted.
@@ -121,20 +130,40 @@ export default function SalesHistory({ config, onOpenCustomer }) {
         </div>
       )}
 
+      {/* Search */}
+      <div className="px-6 py-3 border-b border-dark-600 flex items-center gap-2">
+        <div className="relative flex-1">
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-dark-400" />
+          <input value={query} onChange={e => setQuery(e.target.value)}
+            placeholder="Search invoice, customer or item..."
+            className="w-full bg-dark-800 border border-dark-600 rounded-xl pl-8 pr-8 py-2 text-xs text-white placeholder-dark-400 focus:outline-none focus:border-brand-500" />
+          {query && (
+            <button onClick={() => setQuery('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-dark-400 hover:text-white">
+              <X size={13} />
+            </button>
+          )}
+        </div>
+        <button onClick={() => setCreditOnly(v => !v)}
+          className={`px-3 py-2 rounded-xl text-xs font-600 border transition-colors ${creditOnly ? 'bg-yellow-500/15 border-yellow-500/40 text-yellow-400' : 'bg-dark-800 border-dark-600 text-dark-300 hover:text-white'}`}>
+          Credit only
+        </button>
+        {searching && <span className="text-xs text-dark-400 whitespace-nowrap">{shown.length} found</span>}
+      </div>
+
       {/* Sales list */}
       <div className="flex-1 overflow-y-auto">
         {loading ? (
           <div className="flex items-center justify-center h-40">
             <div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
           </div>
-        ) : sales.length === 0 ? (
+        ) : shown.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-40 text-dark-400">
             <ShoppingBag size={32} className="mb-2 opacity-30" />
-            <p className="text-sm">No sales yet</p>
+            <p className="text-sm">{searching ? 'No matching sales' : 'No sales yet'}</p>
           </div>
         ) : (
           <div className="divide-y divide-dark-700">
-            {sales.map(sale => {
+            {shown.map(sale => {
               const items = JSON.parse(sale.items_json);
               const isOpen = expanded === sale.id;
               return (
