@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { api } from '../lib/api';
 import CustomerFormModal from '../components/CustomerFormModal';
-import { waNumber, reminderText, statementText, udhaarListText } from '../lib/reminder';
+import { waNumber, reminderText, statementText, udhaarListText, paymentThanksText } from '../lib/reminder';
 
 export default function Ledger({ config, navRequest }) {
   const [tab, setTab]           = useState('all'); // all | credit
@@ -191,6 +191,7 @@ function CustomerDetail({ customerId, config, onBack }) {
   const [saving, setSaving]       = useState(false);
   const [error, setError]         = useState('');
   const [stmtMsg, setStmtMsg]     = useState('');
+  const [justPaid, setJustPaid]   = useState(null); // amount of the payment just recorded
 
   const cur = config.currency;
 
@@ -199,7 +200,7 @@ function CustomerDetail({ customerId, config, onBack }) {
     api.getCustomerLedger(customerId).then(d => { setData(d); setLoading(false); });
   };
 
-  useEffect(() => { load(); }, [customerId]);
+  useEffect(() => { load(); setJustPaid(null); }, [customerId]);
 
   const fmt = (dt) => new Date(dt).toLocaleString('en-PK', {
     day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
@@ -211,6 +212,7 @@ function CustomerDetail({ customerId, config, onBack }) {
     setError('');
     try {
       await api.recordPayment({ customerId, amount: Number(payAmount), note: payNote });
+      setJustPaid(Number(payAmount));
       setShowPay(false);
       setPayAmount('');
       setPayNote('');
@@ -219,6 +221,17 @@ function CustomerDetail({ customerId, config, onBack }) {
       setError(e.message || 'Failed to record payment');
     }
     setSaving(false);
+  };
+
+  // Opens WhatsApp with a thank-you + new balance (text also copied). Uses the reloaded balance.
+  const sendThanks = () => {
+    const text = paymentThanksText({
+      shopName: config.shop?.name || 'our shop', customerName: data.customer.name,
+      currency: cur, amount: justPaid, balance: data.balance,
+    });
+    try { navigator.clipboard?.writeText(text); } catch { /* ignore */ }
+    window.open(`https://wa.me/${waNumber(data.customer.phone)}?text=${encodeURIComponent(text)}`, '_blank');
+    setJustPaid(null);
   };
 
   const sendReminder = () => {
@@ -284,6 +297,16 @@ function CustomerDetail({ customerId, config, onBack }) {
           <Wallet size={14} /> Receive Payment
         </button>
       </div>
+
+      {justPaid > 0 && (
+        <div className="mx-6 mt-4 px-4 py-2.5 rounded-xl bg-green-500/10 border border-green-500/30 flex items-center gap-3 text-xs">
+          <span className="text-green-400 flex-1">Payment of {cur}{justPaid.toLocaleString()} recorded. New balance {cur}{balance.toLocaleString()}.</span>
+          <button onClick={sendThanks} className="flex items-center gap-1.5 text-green-300 hover:text-green-200 font-600">
+            <MessageCircle size={13} /> Send thank-you on WhatsApp
+          </button>
+          <button onClick={() => setJustPaid(null)} className="text-dark-400 hover:text-white">Dismiss</button>
+        </div>
+      )}
 
       {/* Stats */}
       <div className="px-6 py-4 grid grid-cols-2 gap-3 border-b border-dark-600">
