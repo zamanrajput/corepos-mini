@@ -71,3 +71,17 @@ export function udhaarListText({ shopName, currency, customers = [], now = new D
     `Total outstanding: ${money(total)} from ${list.length} customer${list.length !== 1 ? 's' : ''}`,
   ].join('\n');
 }
+
+// Thank-you text after a khata payment is received, with the new balance.
+export function paymentThanksText({ shopName, customerName, currency, amount, balance, now = new Date() }) {
+  const money = (n) => `${currency}${Number(n || 0).toLocaleString()}`;
+  const d = now.toLocaleDateString('en-PK', { day: '2-digit', month: 'short', year: 'numeric' });
+  const left = Number(balance) || 0;
+  return [
+    `Assalam o Alaikum ${customerName},`,
+    `We have received your payment of ${money(amount)} on ${d}. Thank you!`,
+    left > 0 ? `Remaining balance: ${money(left)}` : left < 0 ? `Advance with us: ${money(-left)}` : 'Your account is now clear.',
+    '',
+    `- ${shopName}`,
+  ].join('\n');
+}
