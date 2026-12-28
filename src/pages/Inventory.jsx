@@ -9,7 +9,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { Search, AlertTriangle, TrendingDown, Package, RefreshCw, ClipboardCopy } from 'lucide-react';
-import { restockText } from '../lib/restock';
+import { restockText, slowMoverIds } from '../lib/restock';
 import { api } from '../lib/api';
 
 export default function Inventory({ config }) {
@@ -17,6 +17,9 @@ export default function Inventory({ config }) {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
   const [loading, setLoading] = useState(true);
+  const [sales, setSales]     = useState([]);
+  useEffect(() => { api.getSales(3000).then(setSales).catch(() => {}); }, []);
+  const slowIds = useMemo(() => slowMoverIds(items, sales, 30), [items, sales]);
 
   const load = () => { setLoading(true); api.getAllItems().then(d => { setItems(d); setLoading(false); }); };
   useEffect(() => { load(); }, []);
@@ -39,9 +42,10 @@ export default function Inventory({ config }) {
                       : filter === 'low'      ? i.stock <= 5 && i.active
                       : filter === 'out'      ? i.stock === 0
                       : filter === 'inactive' ? !i.active
+                      : filter === 'slow'     ? slowIds.has(i.id)
                       : true;
     return matchSearch && matchFilter;
-  }), [items, search, filter]);
+  }), [items, search, filter, slowIds]);
 
   const stats = useMemo(() => ({
     total:    items.filter(i => i.active).length,
@@ -97,11 +101,11 @@ export default function Inventory({ config }) {
             className="w-full bg-dark-700 border border-dark-500 rounded-xl pl-9 pr-4 py-2 text-sm text-white placeholder-dark-300 focus:outline-none focus:border-brand-500"
           />
         </div>
-        {['all','low','out','inactive'].map(f => (
+        {['all','low','out','inactive','slow'].map(f => (
           <button key={f} onClick={() => setFilter(f)}
             className={`px-3 py-1.5 rounded-lg text-xs font-600 capitalize transition-all
               ${filter === f ? 'bg-brand-500/20 text-brand-400 border border-brand-500/30' : 'text-dark-400 hover:text-white'}`}>
-            {f === 'all' ? 'All Items' : f === 'low' ? '⚠ Low Stock' : f === 'out' ? '✕ Out of Stock' : 'Inactive'}
+            {f === 'all' ? 'All Items' : f === 'low' ? '⚠ Low Stock' : f === 'out' ? '✕ Out of Stock' : f === 'slow' ? `Not sold 30 days (${slowIds.size})` : 'Inactive'}
           </button>
         ))}
       </div>
@@ -133,7 +137,10 @@ export default function Inventory({ config }) {
                   : 'ok';
                 return (
                   <tr key={item.id} className="border-b border-dark-700 hover:bg-dark-800/50 transition-colors">
-                    <td className="px-6 py-3 font-500 text-white">{item.name}</td>
+                    <td className="px-6 py-3 font-500 text-white">
+                      {item.name}
+                      {slowIds.has(item.id) && <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded-full bg-dark-600 text-dark-300" title="No sales in the last 30 days">slow</span>}
+                    </td>
                     <td className="px-4 py-3 text-dark-300">{item.category}</td>
                     <td className="px-4 py-3 text-right font-mono text-brand-400">{cur}{item.price.toLocaleString()}</td>
                     <td className={`px-4 py-3 text-right font-mono font-700
