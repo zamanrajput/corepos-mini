@@ -206,6 +206,10 @@ export default function POS({ config }) {
     }
     setProcessing(true);
     try {
+      // Fresh khata balance before this sale (the picked customer object may be stale, e.g. a recalled held bill).
+      const prevBalance = customer
+        ? await api.getCustomerLedger(customer.id).then(d => d?.balance ?? (customer.balance || 0)).catch(() => customer.balance || 0)
+        : null;
       const result = await api.createSale({
         items: cart, subtotal, tax, total,
         customerId: customer?.id || null,
@@ -219,7 +223,8 @@ export default function POS({ config }) {
       const showPreview = config.printer?.showPreview !== false; // default true
 
       const receiptData = { invoiceNo, items: [...cart], subtotal, tax, total, customerName: customer?.name, customerPhone: customer?.phone, dueAmount,
-        cashReceived: cashInfo ? Number(cashGiven) : null, changeDue: cashInfo ? cashInfo.change : null, at: Date.now() };
+        cashReceived: cashInfo ? Number(cashGiven) : null, changeDue: cashInfo ? cashInfo.change : null, at: Date.now(),
+        prevBalance };
       setLastReceipt(receiptData);
       try { window.localStorage.setItem('corepos.lastReceipt', JSON.stringify(receiptData)); } catch { /* ignore */ }
 

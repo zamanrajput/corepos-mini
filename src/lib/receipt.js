@@ -9,7 +9,7 @@
 
 import { BRAND } from './branding';
 
-export function buildReceiptHTML({ invoiceNo, items, subtotal, tax, total, config, customerName, customerPhone, dueAmount, cashReceived, changeDue, at, reprint }) {
+export function buildReceiptHTML({ invoiceNo, items, subtotal, tax, total, config, customerName, customerPhone, dueAmount, cashReceived, changeDue, at, reprint, prevBalance }) {
   const cur = config.currency;
   const now = (at ? new Date(at) : new Date()).toLocaleString('en-PK', {
     day: '2-digit', month: 'short', year: 'numeric',
@@ -38,6 +38,16 @@ export function buildReceiptHTML({ invoiceNo, items, subtotal, tax, total, confi
     </div>
   `).join('');
 
+  // Khata customers: show old balance and the running total after this bill.
+  const prev = Number(prevBalance) || 0;
+  const khataRows = customerName && prevBalance != null && (prev !== 0 || dueAmount > 0) ? `
+    <div class="row sm"><span>Previous balance</span><span>${cur}${prev.toLocaleString()}</span></div>
+    <div class="row bold"><span>TOTAL KHATA BALANCE</span><span>${cur}${(Math.round((prev + (dueAmount || 0)) * 100) / 100).toLocaleString()}</span></div>
+  ` : '';
+
+  const qtyCount = items.reduce((a, i) => a + (Number(i.qty) || 0), 0);
+  const countRow = items.length ? `<div class="row sm"><span>Items: ${items.length}</span><span>Qty: ${qtyCount.toLocaleString()}</span></div>` : '';
+
   const taxRow = tax > 0 ? `
     <div class="row"><span>Tax (${config.tax?.rate}%)</span><span>${cur}${tax.toLocaleString()}</span></div>
   ` : '';
@@ -55,12 +65,14 @@ export function buildReceiptHTML({ invoiceNo, items, subtotal, tax, total, confi
     <div class="line"></div>
     ${itemRows}
     <div class="line"></div>
+    ${countRow}
     <div class="row"><span>Subtotal</span><span>${cur}${subtotal.toLocaleString()}</span></div>
     ${taxRow}
     <div class="line"></div>
     <div class="row bold big"><span>TOTAL</span><span>${cur}${total.toLocaleString()}</span></div>
     ${cashRows}
     ${balanceDueRow}
+    ${khataRows}
     <div class="line"></div>
     <div class="center sm" style="margin-top:4px">${config.shop.footer}</div>
     <div class="line" style="margin-top:6px"></div>

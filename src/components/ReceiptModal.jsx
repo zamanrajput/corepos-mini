@@ -12,8 +12,8 @@ import { api } from '../lib/api';
 import { buildReceiptHTML } from '../lib/receipt';
 import { BRAND } from '../lib/branding';
 
-export default function ReceiptModal({ invoiceNo, items, subtotal, tax, total, config, onClose, customerName, customerPhone, dueAmount, cashReceived, changeDue, at, reprint }) {
-  const html = buildReceiptHTML({ invoiceNo, items, subtotal, tax, total, config, customerName, customerPhone, dueAmount, cashReceived, changeDue, at, reprint });
+export default function ReceiptModal({ invoiceNo, items, subtotal, tax, total, config, onClose, customerName, customerPhone, dueAmount, cashReceived, changeDue, at, reprint, prevBalance }) {
+  const html = buildReceiptHTML({ invoiceNo, items, subtotal, tax, total, config, customerName, customerPhone, dueAmount, cashReceived, changeDue, at, reprint, prevBalance });
   const cur  = config.currency;
   const now  = new Date().toLocaleString('en-PK', {
     day: '2-digit', month: 'short', year: 'numeric',
