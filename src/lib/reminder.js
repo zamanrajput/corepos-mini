@@ -9,11 +9,16 @@ export function waNumber(phone) {
   return d.length >= 11 && d.length <= 15 ? d : '';
 }
 
+// Ledger entries can arrive newest-first (Electron) or oldest-first; normalise to oldest-first.
+export function oldestFirst(entries = []) {
+  return [...entries].sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0));
+}
+
 // Friendly balance reminder text with the last few entries.
 export function reminderText({ shopName, customerName, balance, currency, entries = [] }) {
   const money = (n) => `${currency}${Number(n || 0).toLocaleString()}`;
   // entries come oldest-first; show the latest 3, newest first
-  const recent = entries.slice(-3).reverse().map(e => {
+  const recent = oldestFirst(entries).slice(-3).reverse().map(e => {
     const d = new Date(e.created_at).toLocaleDateString('en-PK', { day: '2-digit', month: 'short' });
     const paid = e.credit > 0;
     const label = e.invoice_no ? `Bill ${e.invoice_no}` : (e.note || (paid ? 'Payment' : 'Credit'));
@@ -37,7 +42,7 @@ export function statementText({ shopName, customerName, currency, entries = [], 
     return d.toLocaleDateString('en-PK', { day: '2-digit', month: 'short', year: 'numeric' });
   };
   let run = 0;
-  const lines = entries.map(e => {
+  const lines = oldestFirst(entries).map(e => {
     run = Math.round((run + (Number(e.debit) || 0) - (Number(e.credit) || 0)) * 100) / 100;
     const paid = (Number(e.credit) || 0) > 0;
     const label = e.invoice_no ? `Bill ${e.invoice_no}` : (e.note || (paid ? 'Payment' : 'Credit'));
