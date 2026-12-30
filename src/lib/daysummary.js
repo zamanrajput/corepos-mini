@@ -65,3 +65,36 @@ export function weekTrend(sales, end = new Date(), days = 7) {
   const best = Math.max(0, ...out.map(o => o.total));
   return out.map(o => ({ ...o, pct: best ? Math.round((o.total / best) * 100) : 0, isBest: best > 0 && o.total === best }));
 }
+
+// Month-to-date summary (local calendar month of `day`): totals, best day, top items.
+export function monthSummary(sales, day = new Date(), topN = 5) {
+  const y = day.getFullYear(), m = day.getMonth();
+  const list = sales.filter(s => { const d = parseSaleDate(s.created_at); return d.getFullYear() === y && d.getMonth() === m; });
+  // Reuse the day logic by summarising the whole month as one "day" bucket.
+  const sum = daySummary(list.map(s => ({ ...s, created_at: day.toISOString() })), day, topN);
+  const perDay = new Map();
+  for (const s of list) {
+    const d = parseSaleDate(s.created_at).getDate();
+    perDay.set(d, (perDay.get(d) || 0) + (Number(s.total) || 0));
+  }
+  let bestDay = null;
+  for (const [d, t] of perDay) if (!bestDay || t > bestDay.total) bestDay = { date: new Date(y, m, d), total: Math.round(t * 100) / 100 };
+  return { ...sum, activeDays: perDay.size, bestDay, dailyAvg: perDay.size ? Math.round(sum.total / perDay.size) : 0 };
+}
+
+export function monthSummaryText(sum, { shopName, currency, day = new Date() }) {
+  const money = (n) => `${currency}${Number(n || 0).toLocaleString()}`;
+  const label = day.toLocaleDateString('en-PK', { month: 'long', year: 'numeric' });
+  return [
+    `Monthly summary - ${shopName} (${label}, up to ${day.getDate()})`,
+    '',
+    `Orders: ${sum.orders}`,
+    `Total sales: ${money(sum.total)}`,
+    `Cash collected: ${money(sum.collected)}`,
+    ...(sum.credit > 0 ? [`On credit (khata): ${money(sum.credit)}`] : []),
+    `Avg order: ${money(sum.avg)}`,
+    `Avg per selling day: ${money(sum.dailyAvg)} (${sum.activeDays} days)`,
+    ...(sum.bestDay ? [`Best day: ${sum.bestDay.date.toLocaleDateString('en-PK', { day: '2-digit', month: 'short' })} - ${money(sum.bestDay.total)}`] : []),
+    ...(sum.top.length ? ['', 'Top items:', ...sum.top.map((t, n) => `${n + 1}. ${t.name} x${t.qty} - ${money(t.amount)}`)] : []),
+  ].join('\n');
+}

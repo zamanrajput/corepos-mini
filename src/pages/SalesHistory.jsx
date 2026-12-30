@@ -11,7 +11,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { BarChart3, TrendingUp, ShoppingBag, Calendar, ChevronDown, ChevronRight, User, ClipboardCopy, Search, X } from 'lucide-react';
 import { api } from '../lib/api';
 import { filterSales } from '../lib/salesfilter';
-import { daySummary, daySummaryText, parseSaleDate, weekTrend } from '../lib/daysummary';
+import { daySummary, daySummaryText, parseSaleDate, weekTrend, monthSummary, monthSummaryText } from '../lib/daysummary';
 
 export default function SalesHistory({ config, onOpenCustomer }) {
   const [sales, setSales]     = useState([]);
@@ -55,6 +55,19 @@ export default function SalesHistory({ config, onOpenCustomer }) {
     setTimeout(() => setCopied(''), 2000);
   };
 
+  const [mCopied, setMCopied] = useState('');
+  const copyMonth = async () => {
+    const all = await api.getSales(5000).catch(() => sales);
+    const sum = monthSummary(all);
+    if (!sum.orders) setMCopied('No sales this month');
+    else {
+      const text = monthSummaryText(sum, { shopName: config.shop?.name || 'our shop', currency: cur });
+      try { await navigator.clipboard.writeText(text); setMCopied('Copied!'); }
+      catch { setMCopied('Copy failed'); }
+    }
+    setTimeout(() => setMCopied(''), 2000);
+  };
+
   const fmt = (dt) => parseSaleDate(dt).toLocaleString('en-PK', {
     day: '2-digit', month: 'short', year: 'numeric',
     hour: '2-digit', minute: '2-digit',
@@ -67,6 +80,14 @@ export default function SalesHistory({ config, onOpenCustomer }) {
           <h1 className="font-display font-700 text-xl">Sales History</h1>
           <p className="text-dark-400 text-xs mt-0.5">Transaction records</p>
         </div>
+        <div className="flex items-center gap-2">
+        <button
+          onClick={copyMonth}
+          title="Copy this month's summary (month to date) to share on WhatsApp"
+          className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-dark-800 border border-dark-600 text-xs text-white hover:border-brand-500 transition-colors"
+        >
+          <Calendar size={14} /> {mCopied || 'Copy month summary'}
+        </button>
         <button
           onClick={copySummary}
           title="Copy today's closing summary to share on WhatsApp"
@@ -74,6 +95,7 @@ export default function SalesHistory({ config, onOpenCustomer }) {
         >
           <ClipboardCopy size={14} /> {copied || 'Copy day summary'}
         </button>
+        </div>
       </div>
 
       {/* Stats row */}
