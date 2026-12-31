@@ -9,7 +9,7 @@
 
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { suggestCash, cashChange } from '../lib/cashchange';
-import { pickQuickAdd } from '../lib/quickadd';
+import { pickQuickAdd, parseQtySearch } from '../lib/quickadd';
 import { holdBill, recallBill, billTotal, loadHeld, saveHeld, MAX_HELD } from '../lib/holdbills';
 import { Search, Plus, Minus, Trash2, Printer, CheckCircle, AlertTriangle, X, Tag, User, UserPlus, PauseCircle, RotateCcw } from 'lucide-react';
 import { api } from '../lib/api';
@@ -100,21 +100,25 @@ export default function POS({ config }) {
 
   const categories = useMemo(() => ['All', ...new Set(items.map(i => i.category))], [items]);
 
+  // "3*chai" / "3 chai" adds 3 on Enter; the grid filters by the item part only.
+  const qtySearch = useMemo(() => parseQtySearch(search), [search]);
   const filtered = useMemo(() => items.filter(i => {
     const matchCat  = category === 'All' || i.category === category;
-    const matchSrch = i.name.toLowerCase().includes(search.toLowerCase());
+    const matchSrch = i.name.toLowerCase().includes(qtySearch.term.trim().toLowerCase());
     return matchCat && matchSrch;
-  }), [items, search, category]);
+  }), [items, qtySearch, category]);
 
-  const addToCart = (item) => {
+  const addToCart = (item, n = 1) => {
     if (item.stock <= 0) { showToast('Out of stock!', 'error'); return; }
     setCart(prev => {
       const ex = prev.find(c => c.id === item.id);
-      if (ex) {
-        if (ex.qty >= item.stock) { showToast('Max stock reached', 'error'); return prev; }
-        return prev.map(c => c.id === item.id ? { ...c, qty: c.qty + 1 } : c);
-      }
-      return [...prev, { ...item, qty: 1 }];
+      const have = ex ? ex.qty : 0;
+      if (have >= item.stock) { showToast('Max stock reached', 'error'); return prev; }
+      const want = have + n;
+      const qty = Math.min(want, item.stock);
+      if (qty < want) showToast(`Only ${item.stock} in stock`, 'warn');
+      if (ex) return prev.map(c => c.id === item.id ? { ...c, qty } : c);
+      return [...prev, { ...item, qty }];
     });
   };
 
@@ -290,12 +294,14 @@ export default function POS({ config }) {
               onKeyDown={e => {
                 if (e.key === 'Escape') setSearch('');
                 if (e.key === 'Enter') {
-                  const hit = pickQuickAdd(filtered, search);
-                  if (hit) { addToCart(hit); setSearch(''); }
+                  // Exact full-name match (e.g. an item called "2 Litre Coke") wins over the qty prefix.
+                  const full = items.find(i => i.stock > 0 && i.name.toLowerCase() === search.trim().toLowerCase());
+                  const hit = full || pickQuickAdd(filtered, qtySearch.term);
+                  if (hit) { addToCart(hit, full ? 1 : qtySearch.qty); setSearch(''); }
                   else if (search.trim()) showToast('No in-stock match', 'error');
                 }
               }}
-              placeholder="Search items... (F2, Enter to add)"
+              placeholder="Search items... (F2, Enter to add, 3*chai adds 3)"
               className="w-full bg-dark-700 border border-dark-500 rounded-xl pl-9 pr-4 py-2.5 text-sm text-white placeholder-dark-300 focus:outline-none focus:border-brand-500 transition-colors"
             />
           </div>
