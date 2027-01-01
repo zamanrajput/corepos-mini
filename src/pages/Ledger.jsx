@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { api } from '../lib/api';
 import CustomerFormModal from '../components/CustomerFormModal';
-import { waNumber, reminderText, statementText, udhaarListText, paymentThanksText } from '../lib/reminder';
+import { waNumber, reminderText, statementText, udhaarListText, paymentThanksText, lastPaidInfo } from '../lib/reminder';
 
 export default function Ledger({ config, navRequest }) {
   const [tab, setTab]           = useState('all'); // all | credit
@@ -159,9 +159,14 @@ export default function Ledger({ config, navRequest }) {
                     <div className={`font-mono font-700 text-sm ${c.balance > 0 ? 'text-yellow-400' : 'text-dark-400'}`}>
                       {cur}{(c.balance || 0).toLocaleString()}
                     </div>
-                    <div className="text-xs text-dark-400">
-                      {c.credit_limit > 0 ? `Limit ${cur}${c.credit_limit.toLocaleString()}` : 'No limit set'}
-                    </div>
+                    {tab === 'credit' ? (() => {
+                      const lp = lastPaidInfo(c.last_payment_at);
+                      return <div className={`text-xs ${lp.stale ? 'text-red-400' : 'text-dark-400'}`} title={lp.stale ? 'No payment in over 30 days' : ''}>{lp.label}</div>;
+                    })() : (
+                      <div className="text-xs text-dark-400">
+                        {c.credit_limit > 0 ? `Limit ${cur}${c.credit_limit.toLocaleString()}` : 'No limit set'}
+                      </div>
+                    )}
                   </div>
                   <ChevronRight size={14} className="text-dark-400" />
                 </div>

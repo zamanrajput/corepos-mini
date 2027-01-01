@@ -544,7 +544,11 @@ ipcMain.handle('record-payment', (_, { customerId, amount, note }) => {
 ipcMain.handle('get-credit-report', () => {
   const customers = query('SELECT * FROM customers WHERE active=1 ORDER BY name');
   const withBalance = customers.map(c => ({ ...c, balance: getCustomerBalance(c.id) }));
-  const rows = withBalance.filter(c => c.balance > 0);
+  const rows = withBalance.filter(c => c.balance > 0).map(c => ({
+    ...c,
+    // Read-only lookup for "last paid N days ago" on the credit tab (no schema change).
+    last_payment_at: (query('SELECT MAX(created_at) as t FROM ledger_entries WHERE customer_id=? AND credit>0', [c.id])[0] || {}).t || null,
+  }));
   const totalOutstanding = rows.reduce((a, c) => a + c.balance, 0);
   return { customers: rows, totalOutstanding };
 });
