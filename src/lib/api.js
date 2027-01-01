@@ -103,7 +103,8 @@ const mock = {
     return true;
   },
   getCreditReport:   async () => {
-    const rows = mockCustomers.filter(c => c.active).map(c => ({ ...c, balance: mockBalance(c.id) })).filter(c => c.balance > 0);
+    const rows = mockCustomers.filter(c => c.active).map(c => ({ ...c, balance: mockBalance(c.id) })).filter(c => c.balance > 0)
+      .map(c => ({ ...c, last_payment_at: mockLedger.filter(e => e.customer_id === c.id && e.credit > 0).map(e => e.created_at).sort().pop() || null }));
     return { customers: rows, totalOutstanding: rows.reduce((a,c) => a+c.balance, 0) };
   },
   exportBackup: async () => {

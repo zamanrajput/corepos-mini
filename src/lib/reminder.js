@@ -90,3 +90,16 @@ export function paymentThanksText({ shopName, customerName, currency, amount, ba
     `- ${shopName}`,
   ].join('\n');
 }
+
+// "Paid today" / "Last paid 12 days ago" / "No payment yet", with a stale flag after `staleDays`.
+export function lastPaidInfo(lastPaymentAt, now = new Date(), staleDays = 30) {
+  if (!lastPaymentAt) return { label: 'No payment yet', days: null, stale: true };
+  const str = String(lastPaymentAt);
+  const d = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(str) ? new Date(str.replace(' ', 'T') + 'Z') : new Date(str);
+  if (isNaN(d)) return { label: 'No payment yet', days: null, stale: true };
+  const a = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const b = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const days = Math.max(0, Math.round((b - a) / 86400000));
+  const label = days === 0 ? 'Paid today' : days === 1 ? 'Last paid yesterday' : `Last paid ${days} days ago`;
+  return { label, days, stale: days > staleDays };
+}
