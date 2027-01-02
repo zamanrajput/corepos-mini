@@ -13,7 +13,7 @@ export const BRAND = Object.freeze({
   name:    'CoreLogic Solutions',
   product: 'Core POS Mini',
   edition: 'Free Edition',
-  version: '2.0.1',
+  version: __APP_VERSION__, // from package.json at build time (vite.config.js)
   website: 'www.corelogicsolutions.pk',
   email:   'contact@corelogicsolutions.pk',
   phone:   '03077045417',

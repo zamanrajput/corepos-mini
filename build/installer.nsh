@@ -11,7 +11,7 @@
 !macroend
 
 !macro customInstall
-  WriteRegStr HKCU "Software\CoreLogicSolutions\CafePOS" "Version" "2.0.1"
+  WriteRegStr HKCU "Software\CoreLogicSolutions\CafePOS" "Version" "${VERSION}"
 !macroend
 
 !macro customUnInstall
